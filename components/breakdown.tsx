@@ -1,26 +1,28 @@
-"use client";
-
-import { useState } from "react";
 import { ArrowDown, ArrowDownUp, ArrowUp } from "lucide-react";
 import type { UsageReport } from "../lib/report";
 import { formatCost, formatCount, formatLatency, formatRate } from "./format";
 
 type SortKey = "errorRate" | "meanDailyP95";
+export type BreakdownSort = { key: SortKey; descending: boolean };
 const sortable: { key: SortKey; label: string }[] = [
   { key: "errorRate", label: "Weighted error rate" },
   { key: "meanDailyP95", label: "Mean daily p95" },
 ];
 
-export function Breakdown({ rows, flagged }: { rows: UsageReport["breakdown"]; flagged: string[] }) {
-  const [sort, setSort] = useState<{ key: SortKey; descending: boolean } | null>(null);
-  const ordered = sort ? [...rows].sort((a, b) => {
+export function Breakdown({ rows, flagged, sort, onSortChange }: {
+  rows: UsageReport["breakdown"];
+  flagged: string[];
+  sort: BreakdownSort;
+  onSortChange: (sort: BreakdownSort) => void;
+}) {
+  const ordered = [...rows].sort((a, b) => {
     const first = a[sort.key];
     const second = b[sort.key];
     if (first === second) return a.service.localeCompare(b.service);
     if (first === null) return 1;
     if (second === null) return -1;
     return sort.descending ? second - first : first - second;
-  }) : rows;
+  });
 
   return (
     <section className="surface" aria-labelledby="breakdown-title">
@@ -35,11 +37,11 @@ export function Breakdown({ rows, flagged }: { rows: UsageReport["breakdown"]; f
               <th scope="col">Service</th>
               <th scope="col">Requests</th>
               {sortable.map(({ key, label }) => {
-                const active = sort?.key === key;
+                const active = sort.key === key;
                 const Icon = active ? sort.descending ? ArrowDown : ArrowUp : ArrowDownUp;
                 return (
                   <th key={key} scope="col" aria-sort={active ? sort.descending ? "descending" : "ascending" : undefined}>
-                    <button type="button" className="sort-button" onClick={() => setSort({
+                    <button type="button" className="sort-button" onClick={() => onSortChange({
                       key, descending: active ? !sort.descending : true,
                     })}>
                       {label} <Icon size={14} aria-hidden="true" />

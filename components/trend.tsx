@@ -1,6 +1,3 @@
-"use client";
-
-import { useState } from "react";
 import {
   CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from "recharts";
@@ -12,12 +9,18 @@ const options = [
   { key: "meanDailyP95", label: "Mean daily p95" },
 ] as const;
 
-export function Trend({ points }: { points: UsageReport["trend"] }) {
-  const [metric, setMetric] = useState<(typeof options)[number]["key"]>("errorRate");
+export type TrendMetric = (typeof options)[number]["key"];
+
+export function Trend({ points, metric, onMetricChange }: {
+  points: UsageReport["trend"];
+  metric: TrendMetric;
+  onMetricChange: (metric: TrendMetric) => void;
+}) {
   const isRate = metric === "errorRate";
   const label = isRate ? options[0].label : options[1].label;
   const formatter = isRate ? formatRate : formatLatency;
   const hasValues = points.some((point) => point[metric] !== null);
+  const showDots = points.length === 1 || points.some((point) => point[metric] === null);
 
   return (
     <section className="surface" aria-labelledby="trend-title">
@@ -30,7 +33,7 @@ export function Trend({ points }: { points: UsageReport["trend"] }) {
         </div>
         <div className="segmented" role="group" aria-label="Chart metric">
           {options.map(({ key, label: name }) => (
-            <button type="button" key={key} aria-pressed={metric === key} onClick={() => setMetric(key)}>
+            <button type="button" key={key} aria-pressed={metric === key} onClick={() => onMetricChange(key)}>
               {name}
             </button>
           ))}
@@ -58,7 +61,7 @@ export function Trend({ points }: { points: UsageReport["trend"] }) {
                 );
               }} />
               <Line type="linear" dataKey={metric} stroke="#216775" strokeWidth={2.5} connectNulls={false}
-                dot={points.length === 1 ? { r: 4 } : false} activeDot={{ r: 4 }} isAnimationActive={false} />
+                dot={showDots ? { r: 4 } : false} activeDot={{ r: 4 }} isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>

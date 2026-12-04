@@ -4,12 +4,13 @@ import { useEffect, useState } from "react";
 import {
   Activity, Archive, CalendarDays, CircleAlert, Database, Inbox, Layers3, ReceiptText,
 } from "lucide-react";
-import type { ApiResponse, UsageReport } from "../lib/report";
-import { Breakdown } from "./breakdown";
+import type { UsageReport } from "../lib/report";
+import { fetchUsage } from "../lib/fetch-usage";
+import { Breakdown, type BreakdownSort } from "./breakdown";
 import { Filters, type DateBounds } from "./filters";
 import { formatCost, formatCount, formatPeriod, formatRate } from "./format";
 import { Insights } from "./insights";
-import { Trend } from "./trend";
+import { Trend, type TrendMetric } from "./trend";
 import { Quality } from "./quality";
 
 type LoadState =
@@ -20,7 +21,7 @@ function Kpis({ report }: { report: UsageReport }) {
   const { metrics, quality } = report;
   const cards = [
     { title: "Total requests", value: formatCount(metrics.requests), Icon: Layers3,
-      note: `Across ${report.breakdown.filter((row) => row.reportedDays > 0).length} reported services` },
+      note: `${quality.requestsAndErrors} of ${quality.expected} service-days reported` },
     { title: "Weighted error rate", value: formatRate(metrics.errorRate), Icon: Activity,
       note: metrics.errorRate === null ? "Unavailable without request volume" : `${formatCount(metrics.errors)} reported errors` },
     { title: "Valid reported cost", value: formatCost(metrics.costCents), Icon: ReceiptText,
@@ -47,6 +48,8 @@ export function Dashboard() {
   const [service, setService] = useState("");
   const [dates, setDates] = useState<DateBounds | null>(null);
   const [draft, setDraft] = useState<DateBounds | null>(null);
+  const [trendMetric, setTrendMetric] = useState<TrendMetric>("errorRate");
+  const [sort, setSort] = useState<BreakdownSort>({ key: "errorRate", descending: true });
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<LoadState | null>(null);
   const [catalog, setCatalog] = useState<Pick<UsageReport, "services" | "snapshotPeriod"> | null>(null);
@@ -65,23 +68,23 @@ export function Dashboard() {
 
   useEffect(() => {
     const controller = new AbortController();
+    let active = true;
     async function load() {
       try {
-        const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]);
-        const response = await fetch(query ? `/api/usage?${query}` : "/api/usage", { signal });
-        const payload: ApiResponse | null = await response.json().catch(() => null);
-        if (!response.ok || !payload?.data) throw new Error(payload?.error?.message ?? "The report could not be loaded.");
-        if (controller.signal.aborted) return;
-        setCatalog({ services: payload.data.services, snapshotPeriod: payload.data.snapshotPeriod });
-        setState({ key, data: payload.data, error: null });
+        const data = await fetchUsage(query, controller);
+        if (!active) return;
+        setCatalog({ services: data.services, snapshotPeriod: data.snapshotPeriod });
+        setState({ key, data, error: null });
       } catch (error) {
-        if (controller.signal.aborted) return;
-        setState({ key, data: null, error: error instanceof Error && error.name === "TimeoutError" ? "The request timed out." :
-          error instanceof Error ? error.message : "The report could not be loaded." });
+        if (!active) return;
+        setState({ key, data: null, error: error instanceof Error ? error.message : "The report could not be loaded." });
       }
     }
     void load();
-    return () => controller.abort();
+    return () => {
+      active = false;
+      controller.abort();
+    };
   }, [key, query]);
 
   return (
@@ -120,8 +123,9 @@ export function Dashboard() {
           <div className="report">
             <Kpis report={selected} />
             <Insights insights={selected.insights} allServices={!service} onSelect={setService} />
-            <Trend points={selected.trend} />
-            <Breakdown rows={selected.breakdown} flagged={selected.insights?.flagged.map(({ service }) => service) ?? []} />
+            <Trend points={selected.trend} metric={trendMetric} onMetricChange={setTrendMetric} />
+            <Breakdown rows={selected.breakdown} flagged={selected.insights?.flagged.map(({ service }) => service) ?? []}
+              sort={sort} onSortChange={setSort} />
             <Quality quality={selected.quality} />
           </div>
         ) : (

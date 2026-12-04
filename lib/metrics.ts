@@ -34,5 +34,3 @@ export function summarize(records: readonly UsageRecord[]) {
     latencyDays,
   };
 }
-
-export type Metrics = ReturnType<typeof summarize>;

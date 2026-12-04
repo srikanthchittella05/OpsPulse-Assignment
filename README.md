@@ -51,4 +51,14 @@ npm run typecheck
 npm run build
 ```
 
-Vitest checks normalization, metrics, API selection, insight thresholds and reconciliation against the original dataset. The dashboard assumes a fixed service roster and one record per service per calendar day. With more time, add browser-level regression tests for filters, coverage and error recovery.
+Vitest checks request cancellation and timeouts, normalization, metrics, API selection, insight thresholds and reconciliation against the original dataset. The dashboard assumes a fixed service roster and one record per service per calendar day. With more time, add browser-level regression tests for filters, coverage and error recovery.
+
+## Development dependency audit
+
+| Dependency path | Advisories and status | Exposure in OpsPulse |
+| --- | --- | --- |
+| `postcss` and `vitest → vite → postcss` | [GHSA-fxqj-rqcc-2cmp](https://github.com/advisories/GHSA-fxqj-rqcc-2cmp), [GHSA-r28c-9q8g-f849](https://github.com/advisories/GHSA-r28c-9q8g-f849). Updated the development pin to `8.5.34`. | The build processes repository CSS. The usage API accepts query filters only. |
+| `vitest → @vitest/mocker` | [GHSA-82fw-gwwq-j7x9](https://github.com/advisories/GHSA-82fw-gwwq-j7x9), [GHSA-qxg6-89mg-rqv8](https://github.com/advisories/GHSA-qxg6-89mg-rqv8). The paired mocker version in Vitest 3 is affected. Both fixes are available in `@vitest/mocker` `4.1.12`. | The project runs `vitest run` for local tests and has no Vitest Browser Mode or test server exposed to users. |
+| `vitest → tinypool` | [GHSA-5gmw-xhrv-c9v3](https://github.com/advisories/GHSA-5gmw-xhrv-c9v3), [GHSA-85c8-ppgw-ccpr](https://github.com/advisories/GHSA-85c8-ppgw-ccpr). `tinypool` `2.1.2` covers both fixes, outside Vitest 3's supported `^1.1.1` range. | The test worker runs repository tests with no worker options supplied by the usage API. |
+
+Vitest `3.2.7` remains pinned. npm audit suggests Vitest `5.1.2` to clear its remaining entries, which requires a major-version upgrade. `npm audit --omit=dev` reported zero vulnerabilities in the production dependency tree.

@@ -95,6 +95,18 @@ describe("metrics and API", () => {
     });
   });
 
+  it("keeps a valid daily latency next to an explicit chart gap", async () => {
+    const response = get("?service=auth-api&from=2026-10-14&to=2026-10-15");
+    await expect(response.json()).resolves.toMatchObject({
+      data: {
+        trend: [
+          { date: "2026-10-14", meanDailyP95: 92, latencyCoverage: 1 },
+          { date: "2026-10-15", meanDailyP95: null, latencyCoverage: 0 },
+        ],
+      },
+    });
+  });
+
   it("reconciles the unchanged snapshot against the independent audit", async () => {
     const response = get();
     expect(response.status).toBe(200);
