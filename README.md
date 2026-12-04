@@ -4,7 +4,7 @@ OpsPulse is an operations dashboard for the October 1–30, 2026 usage snapshot.
 
 ## Run locally
 
-Use Node.js 22.22.2 (see `.nvmrc`) and npm. Open [localhost:3000](http://localhost:3000) after running:
+Use Node.js 22.22.2 (see `.nvmrc`) and npm. Open [OpsPulse on port 3055](http://127.0.0.1:3055) after running:
 
 ```sh
 npm ci && npm run dev
